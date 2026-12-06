@@ -21,6 +21,7 @@ from app.services.roughness import RoughnessService
 from app.services.bridge import BridgeService
 from app.services.climate import ClimateService
 from app.services.accept import AcceptService
+from app.services.batch import BatchService
 from app.services.budget import BudgetService
 
 SERVICES: dict[str, BaseModuleService] = {
@@ -43,6 +44,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "bridge": BridgeService(),
     "climate": ClimateService(),
     "accept": AcceptService(),
+    "closure_batch": BatchService(),
     "budget": BudgetService(),
 }
 

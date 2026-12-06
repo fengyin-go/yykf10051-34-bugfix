@@ -7,12 +7,23 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.routers import ROUTERS
+from app.services.completion import CompletionError
 from app.store import store
 
 app = FastAPI(title="路面检测协作台", version="1.0.0")
+
+
+@app.exception_handler(CompletionError)
+async def completion_error_handler(_request, exc: CompletionError) -> JSONResponse:
+    """领域核对失败统一回执：HTTP 200 + {ok:false,message}，不产生有效结论。"""
+    return JSONResponse(
+        status_code=200,
+        content={"ok": False, "message": exc.message, "entry": None},
+    )
 
 app.add_middleware(
     CORSMiddleware,

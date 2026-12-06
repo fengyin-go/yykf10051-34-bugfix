@@ -14,6 +14,10 @@ export type ModuleMeta = {
   entity: string
   desc: string
   fields: string[]
+  /** 登记弹窗中浏览器侧必填的字段；缺省取前三个字段。 */
+  requiredFields?: string[]
+  /** 以 JSON 文本录入、提交时解析为结构化值的字段（如办结批次明细）。 */
+  jsonFields?: string[]
   statuses: string[]
   actions: string[]
   actionTargets: Record<string, string>
@@ -31,6 +35,7 @@ export type PageResult = {
 export type ActionResult = {
   ok: boolean
   message: string
+  entry?: EntryRow | null
 }
 
 export type OverviewResult = {

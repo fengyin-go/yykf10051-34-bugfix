@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+from typing import Any
 
 from app.seed import SEED_ROWS
 
@@ -15,6 +16,7 @@ class Store:
         self.path = Path(os.environ.get("WORKBENCH_DB", "runtime/workbench.sqlite3"))
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.active = ContextVar("workbench_transaction", default=None)
+        self.tx_active = ContextVar("workbench_cross_module_tx", default=None)
         with closing(self.connect()) as db, db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS modules (name TEXT PRIMARY KEY, records TEXT NOT NULL)"
@@ -30,6 +32,14 @@ class Store:
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
 
+    @staticmethod
+    def _upsert(db, module: str, records: list[dict[str, Any]]) -> None:
+        db.execute(
+            "INSERT INTO modules(name, records) VALUES (?,?) "
+            "ON CONFLICT(name) DO UPDATE SET records=excluded.records",
+            (module, json.dumps(records, ensure_ascii=False)),
+        )
+
     @contextmanager
     def edit(self, module):
         with closing(self.connect()) as db, db:
@@ -38,12 +48,34 @@ class Store:
             token = self.active.set((db, module, records))
             try:
                 yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                self._upsert(db, module, records)
             finally:
                 self.active.reset(token)
+
+    @contextmanager
+    def transaction(self):
+        """跨模块原子事务：同一连接持有写锁，缓存各模块行列表，提交时统一落库。
+
+        领域层在一个事务内可同时修改 accept / repair / closure_batch 等模块，
+        任一环节失败整体回滚，避免“两笔都已受理但部分生效”。
+        """
+        db = self.connect()
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            cache: dict[str, list[dict[str, Any]]] = {}
+            token = self.tx_active.set((db, cache))
+            try:
+                yield cache
+                for module, records in cache.items():
+                    self._upsert(db, module, records)
+                db.commit()
+            except BaseException:
+                db.rollback()
+                raise
+            finally:
+                self.tx_active.reset(token)
+        finally:
+            db.close()
 
     @staticmethod
     def read(db, module):
@@ -56,6 +88,12 @@ class Store:
         return sorted(SEED_ROWS)
 
     def rows(self, module):
+        tx = self.tx_active.get()
+        if tx is not None:
+            db, cache = tx
+            if module not in cache:
+                cache[module] = self.read(db, module)
+            return cache[module]
         active = self.active.get()
         if active:
             db, current, records = active

@@ -37,7 +37,17 @@ body { margin: 0; background: #f6f8fb; color: #1f2937; }
 .modal { width: min(560px, 100%); max-height: 90vh; overflow: auto; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 20px 50px rgb(15 23 42 / 20%); }
 .create-field { display: block; margin-bottom: 10px; }
 .create-field span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
-.create-field input { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.create-field input,
+.create-field textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 6px; padding: 8px; font: inherit; }
+.create-field textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.form-error { color: #b42318; background: #fef3f2; border: 1px solid #fecdca; border-radius: 6px; padding: 8px 10px; font-size: 13px; margin: 8px 0; }
+.success-text { color: #166534; }
+.plan-check { border: 1px solid var(--border); border-radius: 8px; background: #f8faf7; padding: 10px 12px; margin: 4px 0 12px; font-size: 12px; line-height: 1.7; }
+.plan-check p { margin: 0 0 6px; }
+.plan-check ul { margin: 0; padding-left: 18px; }
+.plan-check-title { font-weight: 700; color: #163e32; }
+.plan-check-hint, .plan-check-empty { color: var(--muted); }
+.plan-check-warn { color: #b42318; font-weight: 600; }
 /* DAG 拓扑图 */
 .dag-wrap { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: #fff; min-height: 320px; user-select: none; }
 .dag-svg { width: 100%; height: 100%; }
